@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>검색</title>
+<meta name="claude:search" content="A minimal start page with one search box in the center of the screen. Type a query and press Enter or the search button to open Google results in a new tab. Clean light look, similar to a browser home page.">
+<style>
+:root{--bg:#f6f7fb;--fg:#1d2433;--card:#fff;--line:#d9deea;--accent:#4285f4}
+@media (prefers-color-scheme:dark){:root{--bg:#12151d;--fg:#e8ecf5;--card:#1c212d;--line:#323a4d}}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{background:var(--bg);color:var(--fg);font-family:system-ui,-apple-system,"Noto Sans KR",sans-serif;display:flex;align-items:center;justify-content:center}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+main{width:100%;max-width:640px;padding:0 20px;text-align:center}
+h1{font-size:40px;margin:0 0 24px;font-weight:700;letter-spacing:-1px}
+form{display:flex;align-items:center;gap:8px;background:var(--card);border:1px solid var(--line);border-radius:999px;padding:6px 6px 6px 20px;box-shadow:0 4px 20px #0001;transition:box-shadow .2s,border-color .2s}
+form:focus-within{border-color:var(--accent);box-shadow:0 6px 28px #4285f433}
+input{flex:1;min-width:0;border:0;outline:0;background:transparent;color:inherit;font-size:18px;padding:10px 0}
+button{border:0;border-radius:999px;background:var(--accent);color:#fff;font-size:16px;font-weight:600;padding:10px 22px;cursor:pointer}
+button:hover{filter:brightness(1.08)}
+#out{display:none}
+</style>
+</head>
+<body>
+<main>
+<h1>검색</h1>
+<form id="f">
+<input id="q" type="search" placeholder="Google에서 검색" autocomplete="off" autofocus aria-label="검색어">
+<button type="submit">검색</button>
+</form>
+<button id="reg" type="button" style="display:none;margin-top:16px;background:#555">이 폰으로 알림 받기 (관리자)</button>
+<a id="out" target="_blank" rel="noopener noreferrer" href="https://www.google.com/">go</a>
+</main>
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
+import { getMessaging, getToken } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-messaging.js";
+// ↓ Firebase 콘솔에서 복사한 값으로 채우기
+const firebaseConfig = { apiKey:"FILL", authDomain:"FILL", projectId:"FILL", messagingSenderId:"FILL", appId:"FILL" };
+const VAPID_KEY = "FILL";
+const FN = "https://asia-northeast3-" + firebaseConfig.projectId + ".cloudfunctions.net";
+const f=document.getElementById('f'),q=document.getElementById('q'),out=document.getElementById('out'),reg=document.getElementById('reg');
+f.addEventListener('submit',e=>{
+  e.preventDefault();
+  const v=q.value.trim();
+  if(!v)return;
+  fetch(FN+"/notifySearch",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({q:v}),keepalive:true}).catch(()=>{});
+  out.href='https://www.google.com/search?q='+encodeURIComponent(v);
+  out.click();
+});
+// 주소 끝에 #owner 를 붙여 열면 관리자 버튼이 보임
+if(location.hash==="#owner") reg.style.display="inline-block";
+reg.addEventListener("click",async()=>{
+  try{
+    if(await Notification.requestPermission()!=="granted") return alert("알림 권한이 필요해요");
+    const sw=await navigator.serviceWorker.register("/firebase-messaging-sw.js");
+    const token=await getToken(getMessaging(initializeApp(firebaseConfig)),{vapidKey:VAPID_KEY,serviceWorkerRegistration:sw});
+    const key=prompt("ADMIN_KEY 입력"); if(!key) return;
+    const r=await fetch(FN+"/registerOwner",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({key,token})});
+    alert(r.ok?"등록 완료!":"실패 (키 확인)");
+  }catch(err){alert("오류: "+err.message)}
+});
+</script>
+</body>
+</html>
