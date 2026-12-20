@@ -36,7 +36,7 @@ button:hover{filter:brightness(1.08)}
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
 import { getMessaging, getToken } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-messaging.js";
 // ↓ Firebase 콘솔에서 복사한 값으로 채우기
-const firebaseConfig = { apiKey:"FILL", authDomain:"FILL", projectId:"FILL", messagingSenderId:"FILL", appId:"FILL" };
+const firebaseConfig = { apiKey:"AIzaSyAKXVxwpI-IMzalQW2NiIAcDAdKp396bGk", authDomain:"search-page-367f7.firebaseapp.com", projectId:"search-page-367f7", storageBucket:"search-page-367f7.firebasestorage.app", messagingSenderId:"160684071297", appId:"1:160684071297:web:83eb4004b2af702cd7f080" };
 const VAPID_KEY = "FILL";
 const FN = "https://asia-northeast3-" + firebaseConfig.projectId + ".cloudfunctions.net";
 const f=document.getElementById('f'),q=document.getElementById('q'),out=document.getElementById('out'),reg=document.getElementById('reg');
@@ -53,7 +53,7 @@ if(location.hash==="#owner") reg.style.display="inline-block";
 reg.addEventListener("click",async()=>{
   try{
     if(await Notification.requestPermission()!=="granted") return alert("알림 권한이 필요해요");
-    const sw=await navigator.serviceWorker.register("/firebase-messaging-sw.js");
+    const sw=await navigator.serviceWorker.register("firebase-messaging-sw.js");
     const token=await getToken(getMessaging(initializeApp(firebaseConfig)),{vapidKey:VAPID_KEY,serviceWorkerRegistration:sw});
     const key=prompt("ADMIN_KEY 입력"); if(!key) return;
     const r=await fetch(FN+"/registerOwner",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({key,token})});
